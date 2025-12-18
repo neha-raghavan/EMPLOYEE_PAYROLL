@@ -2,19 +2,30 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Configuration;
+using System.Data.SqlClient;
+
+
 
 namespace EMPLOYEE_PAYROLL
 {
     public partial class Form1 : Form
     {
+
+        string cs = ConfigurationManager.ConnectionStrings["dbcs"].ConnectionString;
+
         public Form1()
         {
             InitializeComponent();
+            total_NetSalary();
+            BindGridView();
+            total_Employee();
         }
 
         private void txtId_Leave(object sender, EventArgs e)
@@ -167,8 +178,79 @@ namespace EMPLOYEE_PAYROLL
             txtNet.Clear();
 
         }
+
+        private void btnInsert_Click(object sender, EventArgs e)
+        {
+         
+
+            string query = @"INSERT INTO EmployeePayroll
+        (EmpId, EmpName, Designation, BasicPay, Conveyance, Medical, HouseRent, GrossPay, IncomeTax, NetSalary)
+        VALUES
+        (@EmpId, @EmpName, @Designation, @BasicPay, @Conv, @Med, @Rent, @Gross, @ITax, @Net)";
+
+            using (SqlConnection con = new SqlConnection(cs))
+            using (SqlCommand cmd = new SqlCommand(query, con))
+            {
+                cmd.Parameters.AddWithValue("@EmpId", Convert.ToInt32(txtId.Text));
+                cmd.Parameters.AddWithValue("@EmpName", txtName.Text);
+                cmd.Parameters.AddWithValue("@Designation", txtDesgn.Text);
+                cmd.Parameters.AddWithValue("@BasicPay", Convert.ToInt32(txtBpay.Text));
+                cmd.Parameters.AddWithValue("@Conv", Convert.ToInt32(txtConv.Text));
+                cmd.Parameters.AddWithValue("@Med", Convert.ToInt32(txtMed.Text));
+                cmd.Parameters.AddWithValue("@Rent", Convert.ToInt32(txtRent.Text));
+                cmd.Parameters.AddWithValue("@Gross", Convert.ToInt32(txtGpay.Text));
+                cmd.Parameters.AddWithValue("@ITax", txtItax.Text);
+                cmd.Parameters.AddWithValue("@Net", Convert.ToInt32(txtNet.Text));
+
+                con.Open();
+                cmd.ExecuteNonQuery();
+            }
+
+            MessageBox.Show("Employee record saved successfully");
+            BindGridView();
+            total_Employee();
+            total_NetSalary();
+        }
+        void total_NetSalary()
+        {
+            SqlConnection con = new SqlConnection(cs);
+            string query = "select sum(NetSalary) from EmployeePayroll";
+            SqlCommand cmd = new SqlCommand(query, con);
+            con.Open();
+
+            int count = Convert.ToInt32(cmd.ExecuteScalar());
+            textBox2.Text = count.ToString();
+            con.Close();
+        }
+        void total_Employee()
+        {
+            SqlConnection con = new SqlConnection(cs);
+            string query = "select count(EmpId) from EmployeePayroll";
+            SqlCommand cmd = new SqlCommand(query, con);
+            con.Open();
+
+            int count = Convert.ToInt32(cmd.ExecuteScalar());
+            textBox1.Text = count.ToString();
+            con.Close();
+        }
+        void BindGridView()
+        {
+            SqlConnection con = new SqlConnection(cs);
+            string query = "select * from EmployeePayroll";
+            SqlDataAdapter sda = new SqlDataAdapter(query, con);
+            DataTable dt = new DataTable();
+            sda.Fill(dt);
+            dataGridView1.DataSource = dt;
+           
+            dataGridView1.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dataGridView1.RowTemplate.Height = 50;
+
+
+        }
+
     }
-    }
+}
+    
     
     
 
